@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: book-library-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 0352254390
+      POSTGRES_DB: book_catalog
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d book_catalog"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    container_name: book-library-api
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://postgres:0352254390@db:5432/book_catalog?schema=public
+      PORT: 3000
+      NODE_ENV: production
+      AUTH_ENABLED: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "npx prisma migrate deploy &&
+             npx tsx prisma/seed.ts &&
+             node dist/index.js"
+
+volumes:
+  postgres_data:
